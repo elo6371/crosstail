@@ -1,7 +1,13 @@
-import { Eye, EyeOff, FileDown, FileUp, ImagePlus, RotateCcw, X } from 'lucide-react';
+import { useState } from 'react';
+import { Crosshair, Eye, EyeOff, FileDown, FileUp, ImagePlus, RotateCcw, X } from 'lucide-react';
 import type { CrosshairConfig } from '../../lib/types';
 import { SHAPE_OPTIONS } from '../../lib/types';
 import { downloadCrosshairConfig, parseCrosshairConfig, readFileAsDataUrl, readFileAsText } from '../../lib/import-export';
+import Button from '../ui/Button';
+import Panel from '../ui/Panel';
+import SegmentedControl from '../ui/SegmentedControl';
+import SliderField from '../ui/SliderField';
+import StatusBadge from '../ui/StatusBadge';
 
 interface Props {
   config: CrosshairConfig;
@@ -12,182 +18,175 @@ interface Props {
   t: (key: string) => string;
 }
 
-function Slider({ label, value, min, max, step, onChange }: {
-  label: string; value: number; min: number; max: number; step: number;
-  onChange: (v: number) => void;
-}) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex justify-between text-xs">
-        <span className="text-surface-400">{label}</span>
-        <span className="text-surface-300 font-mono">{value.toFixed(step < 1 ? 1 : 0)}</span>
-      </div>
-      <input type="range" min={min} max={max} step={step} value={value}
-        onChange={e => onChange(parseFloat(e.target.value))} className="w-full" />
+    <div className="space-y-3 border-t border-surface-800 pt-4 first:border-t-0 first:pt-0">
+      <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-surface-400">{title}</h4>
+      {children}
     </div>
   );
 }
 
 export default function PropertyPanel({ config, onChange, onApply, onClose, overlayVisible, t }: Props) {
-  const set = (k: keyof CrosshairConfig, v: any) => onChange({ ...config, [k]: v });
+  const [importError, setImportError] = useState<string | null>(null);
+  const set = <K extends keyof CrosshairConfig>(key: K, value: CrosshairConfig[K]) => onChange({ ...config, [key]: value });
   const setShape = (shape: string) => onChange({ ...config, shape, t_shape: shape === 't_shape' });
 
   const importImage = async (file?: File) => {
     if (!file) return;
-    const dataUrl = await readFileAsDataUrl(file);
-    onChange({
-      ...config,
-      shape: 'image',
-      image_data_url: dataUrl,
-      image_scale: config.image_scale ?? 1,
-      image_offset_x: config.image_offset_x ?? 0,
-      image_offset_y: config.image_offset_y ?? 0,
-    });
+    setImportError(null);
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      onChange({
+        ...config,
+        shape: 'image',
+        image_data_url: dataUrl,
+        image_scale: config.image_scale ?? 1,
+        image_offset_x: config.image_offset_x ?? 0,
+        image_offset_y: config.image_offset_y ?? 0,
+      });
+    } catch {
+      setImportError(t('imageImportFailed'));
+    }
   };
 
   const importConfig = async (file?: File) => {
     if (!file) return;
-    const text = await readFileAsText(file);
-    onChange({ ...config, ...parseCrosshairConfig(text) });
+    setImportError(null);
+    try {
+      const text = await readFileAsText(file);
+      onChange({ ...config, ...parseCrosshairConfig(text) });
+    } catch {
+      setImportError(t('configImportFailed'));
+    }
   };
 
   return (
-    <div className="bg-surface-900 rounded-xl border border-surface-700 p-4 space-y-4 w-full max-w-xs">
-      <h3 className="text-sm font-semibold text-surface-300 uppercase tracking-wider">{t('properties')}</h3>
+    <Panel
+      heading={t('properties')}
+      action={<StatusBadge tone={overlayVisible ? 'success' : 'neutral'}>{overlayVisible ? t('crosshairOn') : t('crosshairOff')}</StatusBadge>}
+      className="h-full overflow-hidden"
+    >
+      <div className="flex h-full flex-col">
+        <div className="flex-1 space-y-5 overflow-auto p-4">
+          <Section title={t('basic')}>
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-surface-300">{t('shape')}</label>
+              <select className="w-full" value={config.shape} onChange={event => setShape(event.target.value)}>
+                {SHAPE_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+            </div>
+            <SliderField label={t('size')} value={config.size} min={2} max={80} step={0.5} onChange={value => set('size', value)} />
+            <SliderField label={t('thickness')} value={config.thickness} min={0.5} max={12} step={0.5} onChange={value => set('thickness', value)} />
+            <SliderField label={t('gap')} value={config.gap} min={-20} max={40} step={0.5} onChange={value => set('gap', value)} />
+            <SliderField label={t('opacity')} value={config.opacity} min={0.1} max={1} step={0.05} onChange={value => set('opacity', value)} />
+          </Section>
 
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          onClick={onApply}
-          className="flex items-center justify-center gap-2 py-2.5 rounded-lg font-semibold text-sm bg-primary-600 hover:bg-primary-500 text-white transition-colors"
-        >
-          <Eye size={14} />
-          {overlayVisible ? t('updateCrosshair') : t('applyCrosshair')}
-        </button>
-        <button
-          onClick={onClose}
-          className="flex items-center justify-center gap-2 py-2.5 rounded-lg font-semibold text-sm bg-red-600 hover:bg-red-500 text-white transition-colors"
-        >
-          <EyeOff size={14} />
-          {t('closeCrosshair')}
-        </button>
-      </div>
+          <Section title={t('appearance')}>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="space-y-2">
+                <span className="block text-xs font-medium text-surface-300">{t('color')}</span>
+                <input type="color" value={config.color} onChange={event => set('color', event.target.value)} />
+              </label>
+              <label className="space-y-2">
+                <span className="block text-xs font-medium text-surface-300">{t('outlineColor')}</span>
+                <input type="color" value={config.outline_color} onChange={event => set('outline_color', event.target.value)} />
+              </label>
+            </div>
+            <label className="flex items-center justify-between rounded-md border border-surface-800 bg-surface-950/50 px-3 py-2 text-xs text-surface-300">
+              <span>{t('outline')}</span>
+              <input type="checkbox" checked={config.outline} onChange={event => set('outline', event.target.checked)} />
+            </label>
+            {config.outline && (
+              <SliderField label={t('outlineThickness')} value={config.outline_thickness} min={0.5} max={6} step={0.5} onChange={value => set('outline_thickness', value)} />
+            )}
+            <label className="flex items-center justify-between rounded-md border border-surface-800 bg-surface-950/50 px-3 py-2 text-xs text-surface-300">
+              <span>{t('centerDot')}</span>
+              <input type="checkbox" checked={config.center_dot} onChange={event => set('center_dot', event.target.checked)} />
+            </label>
+            {config.center_dot && (
+              <>
+                <SliderField label={t('dotSize')} value={config.center_dot_size} min={1} max={10} step={0.5} onChange={value => set('center_dot_size', value)} />
+                <label className="space-y-2">
+                  <span className="block text-xs font-medium text-surface-300">{t('dotColor')}</span>
+                  <input type="color" value={config.center_dot_color} onChange={event => set('center_dot_color', event.target.value)} />
+                </label>
+              </>
+            )}
+            {config.shape === 'cross' && (
+              <label className="flex items-center justify-between rounded-md border border-surface-800 bg-surface-950/50 px-3 py-2 text-xs text-surface-300">
+                <span>{t('tShapeMode')}</span>
+                <input type="checkbox" checked={config.t_shape} onChange={event => set('t_shape', event.target.checked)} />
+              </label>
+            )}
+          </Section>
 
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-surface-400">{t('shape')}</label>
-        <select value={config.shape} onChange={e => setShape(e.target.value)}>
-          {SHAPE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-      </div>
+          <Section title={t('imageTuning')}>
+            <label className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-surface-600 bg-surface-850 text-sm font-semibold text-surface-200 transition-colors hover:border-primary-400 hover:text-white">
+              <ImagePlus size={16} />
+              {t('importImage')}
+              <input className="hidden" type="file" accept="image/png,image/jpeg,image/webp" onChange={event => importImage(event.target.files?.[0])} />
+            </label>
+            {config.image_data_url && (
+              <>
+                <SliderField label={t('imageScale')} value={config.image_scale ?? 1} min={0.2} max={4} step={0.1} onChange={value => set('image_scale', value)} />
+                <SliderField label={t('imageRotation')} value={config.image_rotation ?? 0} min={0} max={360} step={1} suffix="deg" onChange={value => set('image_rotation', value)} />
+                <SliderField label={t('imageOffsetX')} value={config.image_offset_x ?? 0} min={-180} max={180} step={1} onChange={value => set('image_offset_x', value)} />
+                <SliderField label={t('imageOffsetY')} value={config.image_offset_y ?? 0} min={-180} max={180} step={1} onChange={value => set('image_offset_y', value)} />
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="secondary" size="sm" icon={<RotateCcw size={14} />} onClick={() => onChange({ ...config, image_offset_x: 0, image_offset_y: 0 })}>
+                    {t('resetImagePosition')}
+                  </Button>
+                  <Button variant="ghost" size="sm" icon={<X size={14} />} onClick={() => onChange({ ...config, image_data_url: undefined, shape: 'cross' })}>
+                    {t('clearImage')}
+                  </Button>
+                </div>
+              </>
+            )}
+          </Section>
 
-      <div className="flex items-center gap-3">
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-surface-400">{t('color')}</label>
-          <input type="color" value={config.color} onChange={e => set('color', e.target.value)} />
+          <Section title={t('behavior')}>
+            <SegmentedControl
+              value={config.ads_behavior ?? 'none'}
+              options={[
+                { value: 'none', label: t('adsNone') },
+                { value: 'hide', label: t('adsHide') },
+              ]}
+              onChange={value => set('ads_behavior', value)}
+            />
+            <p className="rounded-md border border-amber-400/20 bg-amber-400/10 p-3 text-xs leading-5 text-amber-200">{t('adsComingSoon')}</p>
+          </Section>
+
+          <Section title={t('importExport')}>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-surface-700 bg-surface-850 text-xs font-semibold text-surface-200 transition-colors hover:border-primary-400">
+                <FileUp size={14} />
+                {t('importConfig')}
+                <input className="hidden" type="file" accept="application/json,.json" onChange={event => importConfig(event.target.files?.[0])} />
+              </label>
+              <Button variant="secondary" size="sm" icon={<FileDown size={14} />} onClick={() => downloadCrosshairConfig(config)}>
+                {t('exportConfig')}
+              </Button>
+            </div>
+            {importError && (
+              <div className="rounded-md border border-red-400/25 bg-red-400/10 p-3 text-xs leading-5 text-red-200">
+                {importError}
+              </div>
+            )}
+          </Section>
         </div>
-        <div className="flex-1" />
-      </div>
 
-      <Slider label={t('size')} value={config.size} min={2} max={60} step={0.5} onChange={v => set('size', v)} />
-      <Slider label={t('thickness')} value={config.thickness} min={0.5} max={12} step={0.5} onChange={v => set('thickness', v)} />
-      <Slider label={t('gap')} value={config.gap} min={-10} max={30} step={0.5} onChange={v => set('gap', v)} />
-      <Slider label={t('opacity')} value={config.opacity} min={0.1} max={1.0} step={0.05} onChange={v => set('opacity', v)} />
-
-      <div className="space-y-2">
-        <label className="flex items-center gap-2 cursor-pointer text-xs text-surface-400">
-          <input type="checkbox" checked={config.outline} onChange={e => set('outline', e.target.checked)}
-            className="w-4 h-4 rounded bg-surface-700 border-surface-600 text-primary-600 focus:ring-primary-600" />
-          {t('outline')}
-        </label>
-        {config.outline && (
-          <>
-            <Slider label={t('outlineThickness')} value={config.outline_thickness} min={0.5} max={5} step={0.5}
-              onChange={v => set('outline_thickness', v)} />
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-surface-400">{t('outlineColor')}</span>
-              <input type="color" value={config.outline_color} onChange={e => set('outline_color', e.target.value)} />
-            </div>
-          </>
-        )}
-      </div>
-
-      <div className="space-y-2">
-        <label className="flex items-center gap-2 cursor-pointer text-xs text-surface-400">
-          <input type="checkbox" checked={config.center_dot} onChange={e => set('center_dot', e.target.checked)}
-            className="w-4 h-4 rounded bg-surface-700 border-surface-600 text-primary-600" />
-          {t('centerDot')}
-        </label>
-        {config.center_dot && (
-          <>
-            <Slider label={t('dotSize')} value={config.center_dot_size} min={1} max={10} step={0.5}
-              onChange={v => set('center_dot_size', v)} />
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-surface-400">{t('dotColor')}</span>
-              <input type="color" value={config.center_dot_color} onChange={e => set('center_dot_color', e.target.value)} />
-            </div>
-          </>
-        )}
-      </div>
-
-      {config.shape === 'cross' && (
-        <label className="flex items-center gap-2 cursor-pointer text-xs text-surface-400">
-          <input type="checkbox" checked={config.t_shape} onChange={e => set('t_shape', e.target.checked)}
-            className="w-4 h-4 rounded bg-surface-700 border-surface-600 text-primary-600" />
-          {t('tShapeMode')}
-        </label>
-      )}
-
-      <div className="space-y-2 border-t border-surface-700 pt-3">
-        <h4 className="text-xs font-semibold text-surface-300 uppercase tracking-wider">{t('customImage')}</h4>
-        <label className="flex items-center justify-center gap-2 py-2 rounded-lg bg-surface-700 hover:bg-surface-600 text-surface-200 text-sm cursor-pointer">
-          <ImagePlus size={14} />
-          {t('importImage')}
-          <input className="hidden" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => importImage(e.target.files?.[0])} />
-        </label>
-        {config.image_data_url && (
-          <>
-            <Slider label={t('imageScale')} value={config.image_scale ?? 1} min={0.2} max={3} step={0.1}
-              onChange={v => set('image_scale', v)} />
-            <Slider label={t('imageRotation')} value={config.image_rotation ?? 0} min={0} max={360} step={1}
-              onChange={v => set('image_rotation', v)} />
-            <Slider label={t('imageOffsetX')} value={config.image_offset_x ?? 0} min={-140} max={140} step={1}
-              onChange={v => set('image_offset_x', v)} />
-            <Slider label={t('imageOffsetY')} value={config.image_offset_y ?? 0} min={-140} max={140} step={1}
-              onChange={v => set('image_offset_y', v)} />
-            <button
-              onClick={() => onChange({ ...config, image_offset_x: 0, image_offset_y: 0 })}
-              className="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-surface-800 hover:bg-surface-700 text-surface-300 text-sm"
-            >
-              <RotateCcw size={14} />
-              {t('resetImagePosition')}
-            </button>
-            <button
-              onClick={() => onChange({ ...config, image_data_url: undefined, shape: 'cross' })}
-              className="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-surface-800 hover:bg-surface-700 text-surface-300 text-sm"
-            >
-              <X size={14} />
-              {t('clearImage')}
-            </button>
-          </>
-        )}
-      </div>
-
-      <div className="space-y-2 border-t border-surface-700 pt-3">
-        <h4 className="text-xs font-semibold text-surface-300 uppercase tracking-wider">{t('importExport')}</h4>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="flex items-center justify-center gap-2 py-2 rounded-lg bg-surface-700 hover:bg-surface-600 text-surface-200 text-sm cursor-pointer">
-            <FileUp size={14} />
-            {t('importConfig')}
-            <input className="hidden" type="file" accept="application/json,.json" onChange={e => importConfig(e.target.files?.[0])} />
-          </label>
-          <button
-            onClick={() => downloadCrosshairConfig(config)}
-            className="flex items-center justify-center gap-2 py-2 rounded-lg bg-surface-700 hover:bg-surface-600 text-surface-200 text-sm"
-          >
-            <FileDown size={14} />
-            {t('exportConfig')}
-          </button>
+        <div className="border-t border-surface-800 bg-surface-950/40 p-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Button variant="primary" size="lg" icon={overlayVisible ? <Crosshair size={16} /> : <Eye size={16} />} onClick={onApply}>
+              {overlayVisible ? t('updateCrosshair') : t('applyCrosshair')}
+            </Button>
+            <Button variant="danger" size="lg" icon={<EyeOff size={16} />} onClick={onClose}>
+              {t('closeCrosshair')}
+            </Button>
+          </div>
         </div>
       </div>
-    </div>
+    </Panel>
   );
 }

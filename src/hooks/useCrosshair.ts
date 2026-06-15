@@ -49,7 +49,7 @@ export function useCrosshair() {
       setActiveProfileId(saved.id);
       await refreshProfiles();
       return saved;
-    } catch (e) { console.error('Failed to save profile:', e); return null; }
+    } catch (e) { console.error('Failed to save profile:', e); throw e; }
   }, [config, refreshProfiles]);
 
   const loadProfileById = useCallback(async (id: number) => {
@@ -66,7 +66,7 @@ export function useCrosshair() {
       await api.deleteProfile(id);
       if (activeProfileId === id) setActiveProfileId(undefined);
       await refreshProfiles();
-    } catch (e) { console.error('Failed to delete profile:', e); }
+    } catch (e) { console.error('Failed to delete profile:', e); throw e; }
   }, [activeProfileId, refreshProfiles]);
 
   return {

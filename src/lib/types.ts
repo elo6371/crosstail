@@ -18,6 +18,7 @@ export interface CrosshairConfig {
   image_rotation?: number;
   image_offset_x?: number;
   image_offset_y?: number;
+  ads_behavior?: 'none' | 'hide';
 }
 
 export interface Profile {
@@ -61,6 +62,25 @@ export interface OverlayStatus {
   on_primary: boolean;
 }
 
+export interface GameBinding {
+  id: string;
+  game_name: string;
+  process_name: string;
+  profile_id?: number;
+  auto_apply: boolean;
+}
+
+export interface AutoSwitchSettings {
+  enabled: boolean;
+  hide_when_unmatched: boolean;
+  bindings: GameBinding[];
+}
+
+export interface ForegroundProcessInfo {
+  process_name?: string;
+  window_title?: string;
+}
+
 export const DEFAULT_CONFIG: CrosshairConfig = {
   shape: 'cross',
   color: '#00FF00',
@@ -81,6 +101,7 @@ export const DEFAULT_CONFIG: CrosshairConfig = {
   image_rotation: 0,
   image_offset_x: 0,
   image_offset_y: 0,
+  ads_behavior: 'none',
 };
 
 export const SHAPE_OPTIONS = [

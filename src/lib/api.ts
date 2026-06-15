@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { CrosshairConfig, Profile, Recommendation, GameInfo, PatternInfo, TrainingState, OverlayStatus } from './types';
+import type { CrosshairConfig, Profile, Recommendation, GameInfo, PatternInfo, TrainingState, OverlayStatus, ForegroundProcessInfo } from './types';
 
 // Overlay commands
 export async function showOverlay(): Promise<void> { return invoke('show_overlay'); }
@@ -28,3 +28,6 @@ export async function loadPattern(game: string, weapon: string): Promise<Pattern
 export async function startTraining(): Promise<void> { return invoke('start_training'); }
 export async function stopTraining(): Promise<void> { return invoke('stop_training'); }
 export async function getTrainingState(): Promise<TrainingState> { return invoke('get_training_state'); }
+
+// System commands
+export async function getForegroundProcess(): Promise<ForegroundProcessInfo> { return invoke('get_foreground_process'); }

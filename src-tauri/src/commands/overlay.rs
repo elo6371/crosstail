@@ -29,6 +29,8 @@ pub struct CrosshairConfig {
     pub image_offset_x: Option<f32>,
     #[serde(default)]
     pub image_offset_y: Option<f32>,
+    #[serde(default)]
+    pub ads_behavior: Option<String>,
 }
 
 impl Default for CrosshairConfig {
@@ -53,6 +55,7 @@ impl Default for CrosshairConfig {
             image_rotation: Some(0.0),
             image_offset_x: Some(0.0),
             image_offset_y: Some(0.0),
+            ads_behavior: Some("none".to_string()),
         }
     }
 }

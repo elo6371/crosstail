@@ -5,8 +5,8 @@ export function drawCrosshair(
   config: CrosshairConfig,
   canvasSize: number
 ): void {
-  const cx = canvasSize / 2 + (config.image_offset_x ?? 0);
-  const cy = canvasSize / 2 + (config.image_offset_y ?? 0);
+  const cx = canvasSize / 2;
+  const cy = canvasSize / 2;
   const { shape, color, size, thickness, gap, opacity, outline, outline_thickness, outline_color, center_dot, center_dot_size, center_dot_color } = config;
 
   ctx.clearRect(0, 0, canvasSize, canvasSize);
@@ -192,8 +192,8 @@ export async function drawCrosshairAsync(
   if (config.shape !== 'image' || !config.image_data_url) return;
 
   const image = await loadImage(config.image_data_url);
-  const cx = canvasSize / 2;
-  const cy = canvasSize / 2;
+  const cx = canvasSize / 2 + (config.image_offset_x ?? 0);
+  const cy = canvasSize / 2 + (config.image_offset_y ?? 0);
   const scale = config.image_scale ?? 1;
   const base = Math.max(12, config.size * 2) * scale;
   const ratio = image.width > 0 ? image.height / image.width : 1;

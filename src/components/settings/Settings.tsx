@@ -1,6 +1,8 @@
-import { Globe2, Info, Keyboard, Monitor } from 'lucide-react';
+import { Gamepad2, Globe2, Info, Keyboard, Monitor } from 'lucide-react';
 import type { useCrosshair } from '../../hooks/useCrosshair';
 import { LANGUAGE_OPTIONS, type Language } from '../../lib/i18n';
+import type { AutoSwitchSettings, ForegroundProcessInfo } from '../../lib/types';
+import GameAutoSwitchConfig from './GameAutoSwitchConfig';
 import HotkeyConfig from './HotkeyConfig';
 import MonitorConfig from './MonitorConfig';
 
@@ -8,10 +10,23 @@ interface Props {
   crosshair: ReturnType<typeof useCrosshair>;
   language: Language;
   setLanguage: (language: Language) => void;
+  autoSwitchSettings: AutoSwitchSettings;
+  setAutoSwitchSettings: (settings: AutoSwitchSettings) => void;
+  foreground: ForegroundProcessInfo;
+  lastMatchedGame: string;
   t: (key: string) => string;
 }
 
-export default function SettingsPage({ crosshair, language, setLanguage, t }: Props) {
+export default function SettingsPage({
+  crosshair,
+  language,
+  setLanguage,
+  autoSwitchSettings,
+  setAutoSwitchSettings,
+  foreground,
+  lastMatchedGame,
+  t,
+}: Props) {
   return (
     <div className="flex flex-col h-full p-5 gap-4 overflow-auto">
       <h2 className="text-lg font-bold text-surface-200">{t('settings')}</h2>
@@ -29,6 +44,21 @@ export default function SettingsPage({ crosshair, language, setLanguage, t }: Pr
           </select>
           <p className="text-[10px] text-surface-500">{t('languageDescription')}</p>
         </div>
+      </section>
+
+      <section className="bg-surface-900 rounded-xl border border-surface-700 p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Gamepad2 size={16} className="text-surface-400" />
+          <h3 className="text-sm font-semibold text-surface-300">{t('autoSwitch')}</h3>
+        </div>
+        <GameAutoSwitchConfig
+          crosshair={crosshair}
+          settings={autoSwitchSettings}
+          onChange={setAutoSwitchSettings}
+          foreground={foreground}
+          lastMatchedGame={lastMatchedGame}
+          t={t}
+        />
       </section>
 
       <section className="bg-surface-900 rounded-xl border border-surface-700 p-4">

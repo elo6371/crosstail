@@ -62,6 +62,7 @@ pub fn run() {
             commands::ballistic::start_training,
             commands::ballistic::stop_training,
             commands::ballistic::get_training_state,
+            commands::system::get_foreground_process,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Crosstail");
